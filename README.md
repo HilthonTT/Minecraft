@@ -7,6 +7,9 @@
 
 A voxel game engine written in C# with OpenGL and GLSL, built on [OpenTK](https://opentk.net/).
 
+**[Download](#download)** · [Gallery](#gallery) · [Building](#building) · [Controls](#controls) ·
+[How to play](GAMEPLAY.md) · [How it works](DESIGN.md)
+
 ![A village of plank houses and fields among oaks and birches, a river running below two grey mountains, one of them capped with snow, seen from the air in the morning with the realistic shaders on](Screenshots/realistic-morning.jpg)
 
 - **Infinite terrain** across ten biomes: oceans and winding rivers, snowy ridged mountains, mesas, marshes,
@@ -16,12 +19,69 @@ A voxel game engine written in C# with OpenGL and GLSL, built on [OpenTK](https:
 - **Survival and creative**: health and hunger, mobs, crafting, smelting, farming, tools that wear out
 - **Multiplayer**: singleplayer runs through the same client/server code a hosted or dedicated server uses
 
+## Gallery
+
+### Explore
+
 <table>
   <tr>
-    <td><img src="Screenshots/river-beach.jpg" alt="A sunlit sandy beach curving round a lake below a pine covered slope and a grey cliff, a diamond sword held in the corner of the view"></td>
-    <td><img src="Screenshots/birch-meadow.jpg" alt="Sheep grazing in a meadow edged with birches and oaks, a snow capped peak behind them"></td>
+    <td width="50%" valign="top">
+      <img src="Screenshots/river-beach.jpg" alt="A sunlit sandy beach curving round a lake below a pine covered slope and a grey cliff, a diamond sword held in the corner of the view">
+      <br><b>Lakes and beaches</b><br>Water that ripples and reflects the sky, with the realistic shaders on.
+    </td>
+    <td width="50%" valign="top">
+      <img src="Screenshots/birch-meadow.jpg" alt="Sheep grazing in a meadow edged with birches and oaks, a snow capped peak behind them">
+      <br><b>Woods and meadows</b><br>Soft shadows, and plants that sway in the wind.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-8.png" alt="A river running below pine covered slopes and two grey peaks, sand along its bank and a block of TNT held in the corner of the view">
+      <br><b>Rivers and mountains</b><br>Winding rivers below ridged peaks, and TNT to rearrange them with.
+    </td>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-2.png" alt="A plank and log village house beside a fenced wheat field, oaks and grey mountains behind, with an iron hoe held in the corner of the view">
+      <br><b>Villages</b><br>Houses and fenced wheat fields joined by gravel paths.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-10.png" alt="A cave opening onto a dark chamber, torches burning along its floor, seams of coal in the far wall and the roof, and a stone pickaxe held in the corner of the view">
+      <br><b>Caves</b><br>Deep chambers with ore in the walls. Bring torches.
+    </td>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-9.png" alt="Torches burning along a beach at dusk, lighting the sand orange, each with flame specks drifting up from its tip">
+      <br><b>Coloured light</b><br>Torches light the ground around them and give off sparks.
+    </td>
   </tr>
 </table>
+
+### Survive and build
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-3.png" alt="Zombies crossing a meadow under a full moon with their arms held out, the two nearest lit by a torch in the grass">
+      <br><b>Zombies</b><br>They come out after dark, and burn once the sun is up.
+    </td>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-6.png" alt="A cow and a sheep walking through a meadow between oaks, mountains behind them, with an iron pickaxe held in the corner of the view">
+      <br><b>Animals</b><br>Cows, pigs and sheep wander the grass by day.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-12.png" alt="The inventory screen open over a meadow at dusk: every block, tool and item in the game under the heading Everything, a two by two grid under Crafting, three empty rows of storage under Carried, and the nine hotbar slots along the bottom">
+      <br><b>Inventory and crafting</b><br>Creative mode hands out every block, tool and item.
+    </td>
+    <td width="50%" valign="top">
+      <img src="Screenshots/sample-13.png" alt="The player seen from the front, standing on a gravel path beside a birch tree with a village house behind, with the hotbar along the bottom of the screen">
+      <br><b>Third person</b><br><code>F5</code> steps the camera behind you, then round to the front.
+    </td>
+  </tr>
+</table>
+
+More pictures, and how each part works, are in [GAMEPLAY.md](GAMEPLAY.md) and [DESIGN.md](DESIGN.md).
 
 ## Download
 
