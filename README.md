@@ -7,7 +7,7 @@
 
 A voxel game engine written in C# with OpenGL and GLSL, built on [OpenTK](https://opentk.net/).
 
-![A lake ringed with sand below a pine covered mountain, birch and oak woods rolling away to the right, seen from the air in the morning with the realistic shaders on](Screenshots/realistic-morning.jpg)
+![A village of plank houses and fields among oaks and birches, a river running below two grey mountains, one of them capped with snow, seen from the air in the morning with the realistic shaders on](Screenshots/realistic-morning.jpg)
 
 - **Infinite terrain** across ten biomes: oceans and winding rivers, snowy ridged mountains, mesas, marshes,
   caves, ravines with springs, buried ore and villages
@@ -18,8 +18,8 @@ A voxel game engine written in C# with OpenGL and GLSL, built on [OpenTK](https:
 
 <table>
   <tr>
-    <td><img src="Screenshots/river-beach.jpg" alt="A sandy river beach with dead bushes, a forested slope and a grey mountain beyond"></td>
-    <td><img src="Screenshots/birch-meadow.jpg" alt="Grassy terraces climbing to a birch wood with sheep grazing at the top"></td>
+    <td><img src="Screenshots/river-beach.jpg" alt="A sunlit sandy beach curving round a lake below a pine covered slope and a grey cliff, a diamond sword held in the corner of the view"></td>
+    <td><img src="Screenshots/birch-meadow.jpg" alt="Sheep grazing in a meadow edged with birches and oaks, a snow capped peak behind them"></td>
   </tr>
 </table>
 
@@ -96,7 +96,7 @@ wherever the sun or moon is, warm at sunrise and sunset and a dim blue at night,
 nearest 160 or so blocks. Leaves and plants sway, water ripples and reflects the sky, and the sky gets a sun
 disc, a moon and stars. It asks more of the GPU, so weigh it against your render distance.
 
-![The same lake and mountain seen from the air as the day turns from night through dawn, sunrise and morning to dusk](Screenshots/day-cycle.gif)
+![The same village and mountains seen from the air as the day turns from night through moonset, morning and noon to the sun going down behind the peaks](Screenshots/day-cycle.gif)
 
 ## Saved worlds
 

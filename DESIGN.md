@@ -114,7 +114,7 @@ a field of sand with puddles in it. The badlands lay their surface down in beds 
 depth, so a band runs level all the way around a mesa and carries on at the same height on the next one along,
 and the wall between two tables is what puts those beds on show.
 
-![Grassland running back to pine covered outcrops with grey mountains on the horizon, an oak village and its fenced wheat field in the middle distance](Screenshots/sample-2.png)
+![A plank and log village house beside a fenced wheat field, oaks and grey mountains behind, with an iron hoe held in the corner of the view](Screenshots/sample-2.png)
 
 ### Land and sea
 
@@ -135,7 +135,7 @@ reaches is washed to sand whichever biome it belongs to, and to gravel further d
 and a sea reads as getting deeper rather than as one flat basin. Nothing is grown on a seabed, and no village
 is sited on one.
 
-![A river running down a broad valley between grassy hills, sand along both banks, a grey mountain rising on the left and a stick of TNT held in the corner of the view](Screenshots/sample-8.png)
+![A river running below pine covered slopes and two grey peaks, sand along its bank and a block of TNT held in the corner of the view](Screenshots/sample-8.png)
 
 ### Snow and cliffs
 
@@ -177,7 +177,7 @@ is thrown away and regenerated rather than stored, so what is generated has to b
 settled on anyway. It is: a spring feeds the cell below it, water coming down a face feeds the next one, and
 both hand on what a source would.
 
-![A wide cave chamber lit by torches along its floor, a seam of coal showing in the far wall and a pocket of dirt broken into overhead](Screenshots/sample-10.png)
+![A cave opening onto a dark chamber, torches burning along its floor, seams of coal in the far wall and the roof, and a stone pickaxe held in the corner of the view](Screenshots/sample-10.png)
 
 ## Structures
 
@@ -188,7 +188,7 @@ An `IStructure` therefore has to be a pure function of the world seed and its po
 through `ITerrainSampler` — which recomputes terrain from the seed — rather than out of the world, since the
 neighbouring chunks it spans are not loaded while any one of them is being generated.
 
-![Plank and log houses stepping down a terraced meadow, sheep grazing between them, mountains on the horizon and a torch held in the corner of the view](Screenshots/sample-4.png)
+![A village house on the bank of a river, sheep grazing down the grassy slope above it, a mountainside of pines beyond and a torch held in the corner of the view](Screenshots/sample-4.png)
 
 ## Moving blocks
 
@@ -474,7 +474,7 @@ built once at start up rather than sheared per torch as it is meshed. A torch on
 it is attached to, so digging the floor out from under one leaves it where it is, and taking its wall away
 drops it.
 
-![A narrow alley between village buildings, lit warm orange by a torch on the wall, with a torch held in the corner of the view](Screenshots/sample-5.png)
+![A gravel path through a village after sunset, lit warm orange by torches standing in the grass beside it, with a torch held in the corner of the view](Screenshots/sample-5.png)
 
 ## Inventory
 
@@ -515,7 +515,7 @@ refuse a placement for is tested first — the block being able to stand there, 
 would go — so the answer is only ever no when the world changed underneath within the tenth of a second
 between. Waiting instead would mean a hotbar that lags a block behind every click.
 
-![The inventory screen open over a grassland at dusk: four rows holding every block in the game under the heading Blocks, three empty rows of storage under Carried, and the nine hotbar slots along the bottom each with a stack of sixty four](Screenshots/sample-12.png)
+![The inventory screen open over a meadow at dusk: every block, tool and item in the game under the heading Everything, a two by two grid under Crafting, three empty rows of storage under Carried, and the nine hotbar slots along the bottom](Screenshots/sample-12.png)
 
 The stack on the cursor lives on the inventory rather than on the screen showing it, so closing the screen
 mid-move cannot lose it; what is on the cursor is poured back into the slots on the way out.
@@ -742,7 +742,7 @@ mesher uses, so a block in the hand reads the same way one in the world does. Th
 block, its state or the light where the player is standing changes, which is what lets a torch carried into a
 cave go dark with the room around it without rebuilding anything per frame.
 
-![A wide grassland of long grass and flowers under a clear sky with a plank platform built out across it, the hotbar along the bottom of the screen with a torch selected in the first slot and that torch held in the corner of the view](Screenshots/sample-11.png)
+![A meadow of long grass ringed with oaks and birches below a rocky peak, the hotbar along the bottom of the screen filled with tools and an iron pickaxe held in the corner of the view](Screenshots/sample-11.png)
 
 ## Interface
 
@@ -810,7 +810,7 @@ brightness, since the shader multiplies the sheet by the light it is given.
 Torch flames are found by walking the light sources the chunks around the player already keep a list of — the
 same list the lighting itself is driven from — so nothing has to be searched for.
 
-![A line of torches down a grassy bank, some standing on the ground and some leaning off the earth face beside them, each with orange flame specks drifting up from its tip](Screenshots/sample-9.png)
+![Torches burning along a beach at dusk, lighting the sand orange, each with flame specks drifting up from its tip](Screenshots/sample-9.png)
 
 ## Mobs
 
@@ -820,7 +820,7 @@ of boxes: a shorn body, and a fleece a little larger over the top of it that its
 Only the server runs their behaviour and physics; every client eases each mob towards the last position and
 facing it was told about, the same way it does for other players.
 
-![A cow and a sheep grazing on a terraced meadow below a village house, with an oak log held in the corner of the view](Screenshots/sample-6.png)
+![A cow and a sheep walking through a meadow between oaks, mountains behind them, with an iron pickaxe held in the corner of the view](Screenshots/sample-6.png)
 
 A limb is its own mesh and turns about its own joint. Nothing about walking is sent over the network: each client
 works a stride out from how far it has seen the mob move, so the feet keep pace with the ground and settle when
@@ -852,7 +852,7 @@ for this, though the renderer draws them as opaque: under a canopy the ground ca
 below the treetops, and taking that as a roof made the floor of every forest as dark as a cave. So by day they are confined to the caves, and at
 night they have the run of the surface as well, apart from wherever a torch is burning.
 
-![Zombies scattered across a dark meadow at night, one of them close to the camera](Screenshots/sample-3.png)
+![Zombies crossing a meadow under a full moon with their arms held out, the two nearest lit by a torch in the grass](Screenshots/sample-3.png)
 
 A zombie that catches up with somebody swings at them, once a second, for three of the twenty a player
 carries — Minecraft's own figure on normal difficulty. Seven blows to kill somebody standing still, which is

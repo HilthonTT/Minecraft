@@ -146,7 +146,7 @@ back at you. Either of the two that show your body pulls the camera four blocks 
 stopping short of anything solid so it never ends up inside a wall. What you are looking at does not move with
 the camera — a block is still broken and placed from where you are standing.
 
-![The player seen from the front, standing on a sandstone path across a terraced grassland, a sandstone and cobblestone shelter to the left, an oak tree and grazing sheep to the right, with the hotbar along the bottom of the screen](Screenshots/sample-13.png)
+![The player seen from the front, standing on a gravel path beside a birch tree with a village house behind, with the hotbar along the bottom of the screen](Screenshots/sample-13.png)
 
 ## Debug keys
 
@@ -161,7 +161,7 @@ fades in above the bar as you reach for it. A creative world starts you carrying
 stone, dirt, sand, an oak log, glowstone and TNT; a survival one starts you with nothing and the row fills as
 you dig.
 
-![A wide grassland of long grass and flowers under a clear sky with a plank platform built out across it, the hotbar along the bottom of the screen with a torch selected in the first slot and that torch held in the corner of the view](Screenshots/sample-11.png)
+![A meadow of long grass ringed with oaks and birches below a rocky peak, the hotbar along the bottom of the screen filled with tools and an iron pickaxe held in the corner of the view](Screenshots/sample-11.png)
 
 `E` opens the inventory: three rows of storage, the same nine hotbar slots at the bottom, and — in creative —
 everything in the game across the top. Left click picks a whole stack up onto the cursor and puts it down
@@ -172,7 +172,7 @@ That list is a supply with nothing behind it, so survival leaves it off the scre
 carried there comes out of the ground or off a bench, and a list of everything would be a way of helping
 yourself to the things the mode is about earning.
 
-![The inventory screen open over a grassland at dusk: four rows holding every block in the game under the heading Blocks, three empty rows of storage under Carried, and the nine hotbar slots along the bottom each with a stack of sixty four](Screenshots/sample-12.png)
+![The inventory screen open over a meadow at dusk: every block, tool and item in the game under the heading Everything, a two by two grid under Crafting, three empty rows of storage under Carried, and the nine hotbar slots along the bottom](Screenshots/sample-12.png)
 
 Pointing at something in the world and clicking the middle mouse button still reaches for it directly: if it
 is already on the hotbar that slot is selected, and in creative it is otherwise put into the slot in hand. In
@@ -258,4 +258,4 @@ digging tools are worth one less each, in the order they are worse shaped for it
 
 Iron and gold ore come out of the ground as ore, and a furnace turns them into ingots.
 
-![A pig standing in long grass on a terraced hillside, an oak log held in the corner of the view and the outline of the block being pointed at in the middle of the screen](Screenshots/sample-7.png)
+![Two pigs in a meadow between oaks, a grey mountain behind them, with a stone axe held in the corner of the view](Screenshots/sample-7.png)
