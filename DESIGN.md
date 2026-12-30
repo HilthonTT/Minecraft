@@ -617,27 +617,32 @@ The projection puts its origin at the top left so that a screen laying its slots
 same numbers straight over. That flips the winding of every face, so culling is off for the pass and the depth
 test alone decides which side of a block is seen — which the models made of thin quads needed anyway.
 
-Everything that is not a block is a picture rather than a shape, and has nothing to gain from being turned: a
-pickaxe seen edge on is a line. So those are drawn flat and face on, as a square wearing one cell of a second
-sheet. The two kinds share the one pass and differ only in which sheet is bound and whether the icon is turned
-before it is drawn, and the sheet is tracked across the batch rather than uploaded per icon, so a screen full
-of blocks binds once.
+Everything that is not a block is a picture rather than a shape, and in a slot it has nothing to gain from being
+turned. So those are drawn face on, wearing one cell of a second sheet. The two kinds share the one pass and
+differ only in which sheet is bound and whether the icon is turned before it is drawn, and the sheet is tracked
+across the batch rather than uploaded per icon, so a screen full of blocks binds once.
 
 That second sheet is kept apart from the block sheet rather than squeezed into the spare cells of it, because
 the two are read in different ways: a block cell is a surface, tiled over a face and lit by which way that
 face is turned, while an item cell is a silhouette, cut out and shown whole. It also carries a real alpha
 channel, where the block sheet marks the see through parts of a plant in white and has them punched out on
 load — which means the cut out costs the shader nothing new, since it already throws away anything under half
-an alpha. The artwork is generated rather than drawn: twenty tools are four shapes in five colours, so the
+an alpha. The artwork is generated rather than drawn: twenty five tools are five shapes in five colours, so the
 shapes are written down once in `tools/make-item-atlas.py` and stamped out in each material's palette, and its
-output is committed so a build never depends on the script having been run.
+output is committed so a build never depends on the script having been run. Each palette is five shades of one
+material, from an outline to a shine, and a shape is shaded in them from its lower right edge to its upper left,
+so a tool reads as something solid even at the size of a slot.
+
+Outside a slot a picture is given a thickness. `ItemSpriteMesh` puts it on a front and a back a sixteenth of a
+block apart and walks the outline of its solid pixels, closing the gap with a rim that takes its colour from the
+pixel it belongs to. That is what lets a sword be held nearly edge on, the way Minecraft holds one, and still
+have an edge to show. The outline is read off the image on the way in, by `OpacityMask`, since once a texture
+has gone to the graphics card there is nothing left to ask.
 
 Meshes are built once per item and kept, since an icon's light never changes. `HeldItemRenderer` builds its
-own the same way and through the same code, the difference being that a block in a hand is lit by where the
-player is standing and so is rebuilt when they carry it into a cave, while a flat sprite is lit flat and never
-goes stale. `DroppedItemRenderer` shares them again, and is where the two kinds part company once more: a
-block lying on the ground turns on the spot, which is what shows it is a block, and a sprite is kept facing
-the viewer instead, since half of every turn would otherwise be spent disappearing.
+own the same way and through the same code, the difference being that whatever is in a hand is lit by where the
+player is standing, and so is rebuilt when they carry it into a cave. `DroppedItemRenderer` shares them again:
+anything lying on the ground turns on the spot, a block and a tool alike.
 
 ## Rendering
 

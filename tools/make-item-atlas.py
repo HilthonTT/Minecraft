@@ -1,7 +1,7 @@
 """Draws Resources/items.png, the sheet everything that is not a block is shown as.
 
-The block sheet is photographs of surfaces and had to be drawn by hand. This one is twenty tools that are
-four shapes in five colours, and a handful of materials and meals, so it is generated: the shapes are written down once
+The block sheet is photographs of surfaces and had to be drawn by hand. This one is twenty five tools that are
+five shapes in five colours, and a handful of materials and meals, so it is generated: the shapes are written down once
 below and stamped out in each material's palette. Re-run it after editing a shape or a palette.
 
     python tools/make-item-atlas.py
@@ -9,9 +9,13 @@ below and stamped out in each material's palette. Re-run it after editing a shap
 The output is committed, so a build never depends on this having been run. Keep the cell coordinates in step
 with Shapes/ItemAtlas.cs, which is what the game reads them back out by.
 
+The seeds, the buckets and the door were drawn by hand straight into the sheet. The script starts from the
+sheet as it stands and only redraws the cells it owns, so running it leaves those alone.
+
 Requires Pillow.
 """
 
+import math
 import os
 from PIL import Image
 
@@ -24,17 +28,20 @@ CELL = SPRITE * SCALE
 
 CLEAR = (0, 0, 0, 0)
 
-# light, mid, dark. The three shades every shape is drawn in.
+# outline, dark, mid, light, shine. Every tool head is a silhouette shaded in these five from its lower right
+# edge up to its upper left one, which is where the light comes from.
 MATERIALS = [
-    ("wood",    (168, 124, 72),  (140, 100, 58),  (105, 73, 42)),
-    ("stone",   (176, 176, 176), (136, 136, 136), (96, 96, 96)),
-    ("iron",    (226, 226, 226), (188, 188, 188), (138, 138, 138)),
-    ("gold",    (252, 222, 80),  (231, 188, 40),  (176, 138, 24)),
-    ("diamond", (122, 238, 228), (78, 208, 204),  (44, 158, 158)),
+    ("wood",    (58, 41, 19),  (96, 70, 34),   (132, 100, 52),  (160, 126, 72),  (184, 150, 94)),
+    ("stone",   (54, 54, 56),  (92, 92, 94),   (128, 128, 130), (158, 158, 160), (188, 188, 190)),
+    ("iron",    (62, 62, 68),  (128, 130, 136), (188, 190, 194), (224, 226, 228), (255, 255, 255)),
+    ("gold",    (92, 58, 12),  (176, 120, 24), (232, 184, 44),  (252, 222, 88),  (255, 250, 180)),
+    ("diamond", (14, 62, 60),  (30, 132, 124), (52, 194, 180),  (112, 234, 220), (206, 255, 248)),
 ]
 
-HANDLE_LIGHT = (150, 108, 64)
-HANDLE_DARK = (108, 76, 44)
+HANDLE_OUTLINE = (46, 30, 12)
+HANDLE_DARK = (84, 58, 26)
+HANDLE_MID = (120, 86, 42)
+HANDLE_LIGHT = (150, 112, 60)
 
 
 class Sprite:
@@ -64,80 +71,134 @@ class Sprite:
         return image.resize((CELL, CELL), Image.NEAREST)
 
 
-def handle(sprite, steps=9, x=2, y=13):
-    """The shaft, running from the bottom left corner up towards the middle. Shared by all four tools."""
-    sprite.diagonal(x, y, steps, HANDLE_DARK, dx=1, dy=-1)
-    sprite.diagonal(x + 1, y, steps, HANDLE_LIGHT, dx=1, dy=-1)
+def across(x, y):
+    """How far a pixel is off the diagonal every tool lies along: negative above it, positive below."""
+    return x + y - 15
 
 
-def pickaxe(light, mid, dark):
+def along(x, y):
+    """How far up that diagonal a pixel is, from -15 at the bottom left corner to 15 at the top right."""
+    return x - y
+
+
+def every_pixel():
+    return ((x, y) for y in range(SPRITE) for x in range(SPRITE))
+
+
+def handle(sprite, bottom=-12, top=9):
+    """The shaft, two pixels of wood with a darker one under them. Shared by everything but the sword."""
+    for x, y in every_pixel():
+        if bottom <= along(x, y) <= top and abs(across(x, y)) <= 1:
+            shades = {-1: HANDLE_LIGHT, 0: HANDLE_MID, 1: HANDLE_OUTLINE}
+            # A knot every few pixels keeps it from reading as a painted stripe.
+            color = HANDLE_DARK if across(x, y) == 0 and along(x, y) % 4 == 1 else shades[across(x, y)]
+            sprite.put(x, y, color)
+
+
+def shade(sprite, mask, palette):
+    """Fills a silhouette in: dark round the edge, and lit from the upper left on the inside."""
+    outline, dark, mid, light, shine = palette
+    for x, y in mask:
+        lower = (x + 1, y) not in mask or (x, y + 1) not in mask
+        upper = (x - 1, y) not in mask or (x, y - 1) not in mask
+        if lower:
+            color = outline
+        elif upper:
+            color = dark
+        elif (x - 2, y) not in mask or (x, y - 2) not in mask:
+            color = shine if (x * 3 + y) % 5 == 0 else light
+        else:
+            color = mid
+        sprite.put(x, y, color)
+
+
+def silhouette(top, *rows):
+    return {(x, top + y) for y, row in enumerate(rows) for x, mark in enumerate(row) if mark == "X"}
+
+
+def pickaxe(*palette):
     s = Sprite()
-    # A bar across the top with both ends turned down, which is the shape that reads as a pick at this size.
-    s.rect(6, 2, 13, 2, light)
-    s.rect(5, 3, 14, 3, mid)
-    s.put(5, 4, dark)
-    s.put(14, 4, dark)
-    s.put(4, 4, mid)
-    s.put(15, 4, mid)
-    s.put(9, 4, mid)
-    s.put(10, 4, mid)
     handle(s)
+    # Half a hoop about the foot of the shaft, thick where the shaft meets it and running out to two points.
+    mask = set()
+    for x, y in every_pixel():
+        dx, dy = x - 2.5, 12.5 - y
+        angle = abs(math.degrees(math.atan2(dy, dx)) - 45)
+        thickness = 1.75 - 1.15 * (angle / 40) ** 2
+        if angle <= 40 and abs(math.hypot(dx, dy) - 11.6) <= thickness:
+            mask.add((x, y))
+    shade(s, mask, palette)
     return s
 
 
-def axe(light, mid, dark):
+def axe(*palette):
     s = Sprite()
-    # A blade hung off one side of the shaft: a straight cutting edge down the left, tapering back in to the
-    # haft on the right. Lopsided on purpose, which is the whole of what tells it apart from the shovel.
-    s.rect(9, 1, 11, 1, light)
-    s.rect(7, 2, 11, 2, light)
-    s.rect(6, 3, 11, 3, light)
-    s.rect(6, 4, 11, 4, mid)
-    s.rect(7, 5, 10, 5, mid)
-    s.rect(8, 6, 10, 6, dark)
-    s.put(6, 5, dark)
-    s.put(7, 6, dark)
-    s.put(12, 2, dark)
-    s.put(12, 3, dark)
-    handle(s)
+    handle(s, top=11)
+    # A broad blade hung off the upper side of the shaft. Lopsided on purpose, which is what tells it apart.
+    shade(s, silhouette(
+        1,
+        "........XX......",
+        "......XXXXX.....",
+        "....XXXXXXXX....",
+        "...XXXXXXXXX....",
+        "...XXXXXXXX.....",
+        "...XXXXXXX......",
+        "....XXXXXX......",
+        ".....XX.XX......",
+    ), palette)
     return s
 
 
-def shovel(light, mid, dark):
+def shovel(*palette):
     s = Sprite()
-    # A spade sitting square on the end of the shaft: narrow, upright and symmetric about it, where the axe
-    # is wide and hangs off one side.
-    s.rect(9, 1, 11, 1, light)
-    s.rect(9, 2, 11, 2, light)
-    s.rect(9, 3, 11, 3, mid)
-    s.rect(10, 4, 11, 4, mid)
-    s.put(8, 2, dark)
-    s.put(8, 3, dark)
-    s.put(12, 1, dark)
-    s.put(12, 2, dark)
-    s.put(12, 3, dark)
-    s.put(9, 4, dark)
-    s.put(11, 5, dark)
-    handle(s)
+    handle(s, top=4)
+    shade(s, {
+        (x, y) for x, y in every_pixel()
+        if ((along(x, y) - 7.5) / 5.4) ** 2 + (across(x, y) / 3.9) ** 2 <= 1
+    }, palette)
     return s
 
 
-def sword(light, mid, dark):
+def hoe(*palette):
     s = Sprite()
-    # The one tool whose shaft is not most of its length: a short grip, a guard laid across it, and a blade
-    # running most of the way to the far corner.
-    s.diagonal(7, 10, 7, mid)
-    s.diagonal(7, 9, 7, light)
-    s.put(14, 1, light)
-    s.put(13, 1, light)
-    s.put(14, 2, mid)
+    handle(s, top=10)
+    shade(s, silhouette(
+        1,
+        "......XXXXXX....",
+        "....XXXXXXXXX...",
+        "....XXXXXXXXXX..",
+        "....XX....XXX...",
+    ), palette)
+    return s
 
-    # The guard crosses the blade rather than running along it, so it is drawn on the other diagonal.
-    s.diagonal(4, 9, 5, dark, dx=1, dy=1)
 
-    s.diagonal(4, 12, 3, HANDLE_DARK)
-    s.diagonal(4, 11, 3, HANDLE_LIGHT)
-    s.put(3, 13, HANDLE_DARK)
+def sword(*palette):
+    outline, dark, mid, light, shine = palette
+    s = Sprite()
+    for x, y in every_pixel():
+        off, up = across(x, y), along(x, y)
+
+        # The blade: a bright edge, a ridge down the middle and a dark line either side, closing to a point.
+        if -3 <= up <= 15 and abs(off) <= min(2, 15 - up):
+            s.put(x, y, {-2: dark, -1: shine, 0: light, 1: mid, 2: outline}[off])
+            if abs(off) == 15 - up:
+                s.put(x, y, outline)
+
+        # The grip, wound in darker leather.
+        if -12 <= up <= -7 and abs(off) <= 1:
+            wound = HANDLE_DARK if up % 4 < 2 else HANDLE_MID
+            s.put(x, y, HANDLE_OUTLINE if off == 1 else wound)
+
+    # The guard crosses the blade rather than running along it.
+    for x, y in every_pixel():
+        off, up = across(x, y), along(x, y)
+        if -7 <= up <= -4 and abs(off) <= 6:
+            s.put(x, y, outline if up == -7 or abs(off) >= 5 else mid if up < -4 else dark)
+
+    s.rect(0, 13, 2, 15, outline)
+    s.put(1, 14, light)
+    s.put(1, 13, dark)
+    s.put(2, 14, dark)
     return s
 
 
@@ -146,52 +207,89 @@ TOOLS = [
     ("axe", 1, axe),
     ("shovel", 2, shovel),
     ("sword", 3, sword),
+    ("hoe", 6, hoe),
 ]
 
 
 def stick():
     s = Sprite()
-    s.diagonal(4, 12, 9, HANDLE_DARK)
-    s.diagonal(5, 12, 9, HANDLE_LIGHT)
+    handle(s, bottom=-9, top=9)
     return s
 
 
-def lump(light, mid, dark):
-    """An irregular nugget, which is what coal and redstone both come out of the rock as."""
+def lump(*palette):
+    """An irregular nugget, which is what coal and charcoal both come out as."""
     s = Sprite()
-    s.rect(6, 5, 10, 5, mid)
-    s.rect(5, 6, 11, 9, mid)
-    s.rect(6, 10, 10, 10, mid)
-    s.rect(6, 6, 8, 7, light)
-    s.rect(9, 9, 10, 9, dark)
-    s.rect(6, 10, 9, 10, dark)
-    s.put(5, 9, dark)
-    s.put(11, 6, dark)
+    shade(s, silhouette(
+        3,
+        "......XXXX......",
+        "....XXXXXXXX....",
+        "...XXXXXXXXXX...",
+        "..XXXXXXXXXXX...",
+        "..XXXXXXXXXXXX..",
+        "..XXXXXXXXXXXX..",
+        "...XXXXXXXXXXX..",
+        "...XXXXXXXXXX...",
+        ".....XXXXXXX....",
+    ), palette)
+    s.put(9, 8, palette[3])
+    s.put(10, 7, palette[2])
+    s.put(6, 9, palette[1])
+    s.put(7, 9, palette[1])
     return s
 
 
-def ingot(light, mid, dark):
-    """A bar with its top face turned towards the viewer, which is what separates it from a lump."""
+def ingot(*palette):
+    """A bar lying at an angle, its top face to the light and its end and side in shade."""
+    outline, dark, mid, light, shine = palette
     s = Sprite()
-    s.rect(5, 6, 10, 6, light)
-    s.rect(4, 7, 11, 8, light)
-    s.rect(4, 9, 11, 10, mid)
-    s.rect(4, 11, 11, 11, dark)
-    s.rect(4, 7, 4, 7, mid)
-    s.rect(11, 7, 11, 7, mid)
+    shade(s, silhouette(
+        4,
+        ".........XXXX...",
+        "......XXXXXXXX..",
+        "...XXXXXXXXXXXX.",
+        ".XXXXXXXXXXXXXX.",
+        ".XXXXXXXXXXXXXX.",
+        ".XXXXXXXXXXXX...",
+        ".XXXXXXXXX......",
+        "..XXXXX.........",
+    ), (outline, dark, light, light, shine))
+    for x, y in [(2, 8), (3, 9), (4, 9), (5, 10), (6, 9), (7, 9), (8, 9), (9, 8), (10, 8), (11, 8), (12, 7), (13, 7)]:
+        s.put(x, y, dark)
+    for x, y in [(2, 9), (3, 10), (4, 10), (6, 10), (7, 10), (8, 10) , (9, 9), (10, 9), (11, 9), (12, 8), (13, 8)]:
+        if (x, y) in s.pixels and s.pixels[(x, y)] != outline:
+            s.put(x, y, mid)
     return s
 
 
-def gem(light, mid, dark):
+def gem(*palette):
     """A cut stone: a table across the top and facets falling away from it."""
+    outline, dark, mid, light, shine = palette
     s = Sprite()
-    s.rect(5, 5, 10, 5, light)
-    s.rect(4, 6, 11, 8, mid)
-    s.rect(5, 9, 10, 9, mid)
-    s.rect(6, 10, 9, 10, dark)
-    s.rect(7, 11, 8, 11, dark)
-    s.rect(5, 6, 7, 7, light)
-    s.rect(10, 8, 11, 8, dark)
+    rows = [
+        "....XXXXXXXX....",
+        "...XXXXXXXXXX...",
+        "..XXXXXXXXXXXX..",
+        "..XXXXXXXXXXXX..",
+        "..XXXXXXXXXXXX..",
+        "...XXXXXXXXXX...",
+        "....XXXXXXXX....",
+        ".....XXXXXX.....",
+        "......XXXX......",
+        ".......XX.......",
+    ]
+    mask = silhouette(3, *rows)
+    for x, y in mask:
+        edge = any(n not in mask for n in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)])
+        if edge:
+            s.put(x, y, outline if x > 7 or y > 8 else dark)
+        elif y <= 5:
+            s.put(x, y, shine if x < 8 else light)
+        elif y == 6:
+            s.put(x, y, light)
+        else:
+            s.put(x, y, light if x < 6 else mid if x < 10 else dark)
+    s.put(5, 7, shine)
     return s
 
 
@@ -255,23 +353,27 @@ def loaf(light, mid, dark):
 
 
 def build():
-    sheet = Image.new("RGBA", (CELLS_PER_ROW * CELL, CELLS_PER_ROW * CELL), CLEAR)
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = os.path.normpath(os.path.join(here, "..", "src", "Minecraft.Core", "Resources", "items.png"))
+
+    with Image.open(out) as existing:
+        sheet = existing.convert("RGBA")
 
     def place(sprite, column, row):
         sheet.paste(sprite.to_image(), (column * CELL, row * CELL))
 
     for _, row, draw in TOOLS:
-        for column, (_, light, mid, dark) in enumerate(MATERIALS):
-            place(draw(light, mid, dark), column, row)
+        for column, (_, *palette) in enumerate(MATERIALS):
+            place(draw(*palette), column, row)
 
     # The loose materials, in the order ItemAtlas.cs names them.
     place(stick(), 0, 4)
-    place(lump((60, 60, 60), (38, 38, 38), (20, 20, 20)), 1, 4)
+    place(lump((12, 12, 14), (26, 26, 28), (40, 40, 44), (62, 62, 68), (98, 98, 106)), 1, 4)
     place(ingot(*MATERIALS[2][1:]), 2, 4)
     place(ingot(*MATERIALS[3][1:]), 3, 4)
     place(gem(*MATERIALS[4][1:]), 4, 4)
     place(dust((255, 96, 96), (208, 40, 40), (140, 16, 16)), 5, 4)
-    place(lump((86, 70, 58), (58, 46, 36), (32, 25, 20)), 6, 4)
+    place(lump((20, 14, 10), (38, 28, 21), (58, 45, 35), (84, 67, 54), (118, 98, 82)), 6, 4)
 
     place(cut((236, 118, 118), (204, 62, 62), (150, 34, 34), (244, 234, 222)), 0, 5)
     place(cut((178, 116, 74), (136, 80, 48), (92, 52, 30), (206, 176, 134)), 1, 5)
@@ -282,10 +384,8 @@ def build():
     place(cut((150, 160, 88), (116, 126, 62), (80, 86, 44), (176, 96, 84)), 6, 5)
     place(loaf((236, 190, 110), (204, 148, 72), (152, 102, 46)), 7, 5)
 
-    here = os.path.dirname(os.path.abspath(__file__))
-    out = os.path.join(here, "..", "src", "Minecraft.Core", "Resources", "items.png")
-    sheet.save(os.path.normpath(out))
-    print("wrote", os.path.normpath(out), sheet.size)
+    sheet.save(out)
+    print("wrote", out, sheet.size)
 
 
 if __name__ == "__main__":

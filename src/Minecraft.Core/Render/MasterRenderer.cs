@@ -29,6 +29,7 @@ public sealed class MasterRenderer
     private readonly PlayerHoverBlockRenderer _playerBlockRenderer;
     private readonly TextureAtlas _textureAtlas;
     private readonly TextureAtlas _itemAtlas;
+    private readonly OpacityMask _itemOpacity;
     private readonly BlockModelRegistry _blockModelRegistry;
     private readonly ScreenQuad _screenQuad;
     private readonly UIRenderer _uiRenderer;
@@ -70,7 +71,9 @@ public sealed class MasterRenderer
             BlockAtlas.CellsPerRow);
         _textureAtlas = new TextureAtlas(textureAtlasId, BlockAtlas.SizeInPixels, BlockAtlas.CellSizeInPixels);
 
-        int itemAtlasId = TextureLoader.LoadTexture(Assets.Path("Resources/items.png"));
+        string itemSheet = Assets.Path("Resources/items.png");
+        int itemAtlasId = TextureLoader.LoadTexture(itemSheet);
+        _itemOpacity = OpacityMask.FromFile(itemSheet);
         _itemAtlas = new TextureAtlas(itemAtlasId, ItemAtlas.SizeInPixels, ItemAtlas.CellSizeInPixels);
         _blockModelRegistry = new BlockModelRegistry(_textureAtlas);
         _screenQuad = new ScreenQuad(game.Window);
@@ -80,9 +83,9 @@ public sealed class MasterRenderer
         DitherTextureId = TextureLoader.LoadDitherTexture();
         _skydome = new Skydome(game);
         _heldItemRenderer = new HeldItemRenderer(
-            game, _basicShader, _blockModelRegistry, _textureAtlas, _itemAtlas);
+            game, _basicShader, _blockModelRegistry, _textureAtlas, _itemAtlas, _itemOpacity);
         _droppedItemRenderer = new DroppedItemRenderer(
-            _basicShader, _blockModelRegistry, _textureAtlas, _itemAtlas);
+            _basicShader, _blockModelRegistry, _textureAtlas, _itemAtlas, _itemOpacity);
         _particleRenderer = new ParticleRenderer(_basicShader, _textureAtlas);
         Particles = new ParticleDirector(game, _particleSystem, _blockModelRegistry);
 
@@ -91,6 +94,7 @@ public sealed class MasterRenderer
             _blockModelRegistry,
             _textureAtlas,
             _itemAtlas,
+            _itemOpacity,
             game.Window.ClientSize.X,
             game.Window.ClientSize.Y);
 

@@ -23,6 +23,7 @@ public sealed class ItemIconRenderer
     private readonly BlockModelRegistry _blockModelRegistry;
     private readonly TextureAtlas _textureAtlas;
     private readonly TextureAtlas _itemAtlas;
+    private readonly OpacityMask _itemOpacity;
 
     private readonly List<IconRequest> _requests = [];
 
@@ -35,6 +36,7 @@ public sealed class ItemIconRenderer
         BlockModelRegistry blockModelRegistry,
         TextureAtlas textureAtlas,
         TextureAtlas itemAtlas,
+        OpacityMask itemOpacity,
         int pixelWidth,
         int pixelHeight)
     {
@@ -42,6 +44,7 @@ public sealed class ItemIconRenderer
         _blockModelRegistry = blockModelRegistry;
         _textureAtlas = textureAtlas;
         _itemAtlas = itemAtlas;
+        _itemOpacity = itemOpacity;
 
         OnWindowResized(pixelWidth, pixelHeight);
     }
@@ -160,7 +163,11 @@ public sealed class ItemIconRenderer
                 _blockModelRegistry,
                 BlockRegistry.GetState(block.Block),
                 BlockIconMesh.FullDaylight),
-            SpriteItem sprite => ItemSpriteMesh.Build(_itemAtlas, sprite.IconCell),
+            SpriteItem sprite => ItemSpriteMesh.Build(
+                _itemAtlas,
+                _itemOpacity,
+                sprite.IconCell,
+                BlockIconMesh.FullDaylight),
             _ => throw new ArgumentOutOfRangeException(nameof(item)),
         };
 

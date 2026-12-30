@@ -6,6 +6,18 @@ these produce, which is checked in under `src/Minecraft.Core/Resources/`.
 | Tool                 | Produces                                                                    |
 | -------------------- | --------------------------------------------------------------------------- |
 | `runnable-hiero.jar` | `Resources/arial.fnt` and `Resources/arial.png`, the bitmap font the UI draws |
+| `make-item-atlas.py`  | `Resources/items.png`, the tools, materials and food shown as items          |
+
+## The item sheet
+
+The script needs [Pillow](https://python-pillow.org/) and writes straight over the sheet, with the same result
+every time:
+
+```sh
+python tools/make-item-atlas.py
+```
+
+It redraws only the cells it knows about, so anything drawn into the item sheet by hand stays put.
 
 ## Hiero
 

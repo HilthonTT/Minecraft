@@ -5,10 +5,8 @@ using Minecraft.Core.Inventories.Items;
 using Minecraft.Core.Shaders.BasicShader;
 using Minecraft.Core.Shapes;
 using Minecraft.Core.Textures;
-using Minecraft.Core.Utilities.Vectors;
 using Minecraft.Core.Worlds;
 using Minecraft.Core.Worlds.Blocks;
-using Minecraft.Core.Worlds.Chunks;
 using Minecraft.Core.Worlds.Lighting;
 using OpenTK.Graphics.OpenGL;
 using OpenTK.Mathematics;
@@ -21,10 +19,14 @@ public sealed class HeldItemRenderer
 
     private const float Scale = 0.42F;
 
-    private const float SpriteScale = 0.62F;
+    // An item is held nearly edge on, with the top of it tipped away from the viewer, so what shows is a tool being
+    // pointed at something rather than a picture of one.
+    private const float SpriteScale = 0.68F;
 
-    private const float SpriteYaw = 0.62F;
-    private const float SpriteRoll = -0.5F;
+    private const float SpriteYaw = 1.95F;
+    private const float SpriteRoll = 0.42F;
+
+    private static readonly Vector3 SpritePosition = new(0.62F, -0.36F, -0.92F);
 
     private static readonly Vector3 RestingPosition = new(0.58F, -0.46F, -1.05F);
 
@@ -46,6 +48,7 @@ public sealed class HeldItemRenderer
     private readonly BlockModelRegistry _blockModelRegistry;
     private readonly TextureAtlas _textureAtlas;
     private readonly TextureAtlas _itemAtlas;
+    private readonly OpacityMask _itemOpacity;
 
     private VAOModel? _model;
 
@@ -68,13 +71,15 @@ public sealed class HeldItemRenderer
         BasicShader shader,
         BlockModelRegistry blockModelRegistry,
         TextureAtlas textureAtlas,
-        TextureAtlas itemAtlas)
+        TextureAtlas itemAtlas,
+        OpacityMask itemOpacity)
     {
         _game = game;
         _shader = shader;
         _blockModelRegistry = blockModelRegistry;
         _textureAtlas = textureAtlas;
         _itemAtlas = itemAtlas;
+        _itemOpacity = itemOpacity;
 
         game.ClientPlayer.OnSwingHandler += OnSwing;
         OnWindowResized(game.Window.ClientSize.X, game.Window.ClientSize.Y);
@@ -150,14 +155,7 @@ public sealed class HeldItemRenderer
         GL.Disable(EnableCap.Blend);
         GL.DepthMask(true);
 
-        if (_meshedIsSprite)
-        {
-            GL.Disable(EnableCap.CullFace);
-        }
-        else
-        {
-            GL.Enable(EnableCap.CullFace);
-        }
+        GL.Enable(EnableCap.CullFace);
 
         _shader.Start();
         _shader.LoadTexture(
@@ -200,14 +198,15 @@ public sealed class HeldItemRenderer
             -MathF.Abs(MathF.Sin(bobPhase)) * BobAmount,
             0F);
 
-        Vector3 position = RestingPosition + bob + new Vector3(0F, -SwingDrop * swingArc, 0.14F * swingArc);
+        Vector3 resting = _meshedIsSprite ? SpritePosition : RestingPosition;
+        Vector3 position = resting + bob + new Vector3(0F, -SwingDrop * swingArc, 0.14F * swingArc);
 
         if (_meshedIsSprite)
         {
             return Matrix4.CreateScale(SpriteScale)
                    * Matrix4.CreateRotationZ(SpriteRoll)
-                   * Matrix4.CreateRotationX(RestingPitch - (SwingTwist * swingArc))
                    * Matrix4.CreateRotationY(SpriteYaw)
+                   * Matrix4.CreateRotationX(-SwingTwist * swingArc)
                    * Matrix4.CreateTranslation(position);
         }
 
@@ -219,12 +218,10 @@ public sealed class HeldItemRenderer
 
     private void RebuildMeshIfStale(World world, ItemStack held)
     {
-        Light light = SampleLightAtPlayer(world);
+        Light light = WorldLight.At(world, _game.ClientPlayer.Camera.Position);
         uint packedLight = light.GetStorage();
 
-        if (_model is not null &&
-            _meshedItem == held.Item &&
-            (_meshedIsSprite || _meshedLight == packedLight))
+        if (_model is not null && _meshedItem == held.Item && _meshedLight == packedLight)
         {
             return;
         }
@@ -235,7 +232,7 @@ public sealed class HeldItemRenderer
 
         _model = held.Item switch
         {
-            SpriteItem sprite => ItemSpriteMesh.Build(_itemAtlas, sprite.IconCell),
+            SpriteItem sprite => ItemSpriteMesh.Build(_itemAtlas, _itemOpacity, sprite.IconCell, light),
             _ => BlockIconMesh.Build(_blockModelRegistry, state!, light),
         };
 
@@ -243,26 +240,6 @@ public sealed class HeldItemRenderer
         _meshedItem = held.Item;
         _meshedState = state;
         _meshedLight = packedLight;
-    }
-
-    private Light SampleLightAtPlayer(World world)
-    {
-        Vector3i blockPos = _game.ClientPlayer.Camera.Position.ToBlockPos();
-
-        if (!world.IsOutsideBuildHeight(blockPos.Y) &&
-            world.LoadedChunks.TryGetValue(
-                World.GetChunkPosition(blockPos.X, blockPos.Z),
-                out Chunk? chunk))
-        {
-            Vector3i local = blockPos.ToChunkLocal();
-            return chunk.LightMap.GetLightColorAt(
-                (uint)local.X,
-                (uint)local.Y,
-                (uint)local.Z,
-                BlockIconMesh.LightScale);
-        }
-
-        return BlockIconMesh.FullDaylight;
     }
 
     public void CleanUp()

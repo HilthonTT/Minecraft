@@ -23,6 +23,7 @@ public sealed class DroppedItemRenderer
     private readonly BlockModelRegistry _blockModelRegistry;
     private readonly TextureAtlas _textureAtlas;
     private readonly TextureAtlas _itemAtlas;
+    private readonly OpacityMask _itemOpacity;
 
     private readonly Dictionary<ushort, VAOModel> _meshes = [];
 
@@ -32,12 +33,14 @@ public sealed class DroppedItemRenderer
         BasicShader shader,
         BlockModelRegistry blockModelRegistry,
         TextureAtlas textureAtlas,
-        TextureAtlas itemAtlas)
+        TextureAtlas itemAtlas,
+        OpacityMask itemOpacity)
     {
         _shader = shader;
         _blockModelRegistry = blockModelRegistry;
         _textureAtlas = textureAtlas;
         _itemAtlas = itemAtlas;
+        _itemOpacity = itemOpacity;
     }
 
     public void Update(float deltaTime) => _elapsedSeconds += deltaTime;
@@ -80,24 +83,17 @@ public sealed class DroppedItemRenderer
             mesh.BindVAO();
 
             Vector3 middle = entity.Position + new Vector3(DroppedItem.BodySize / 2F);
-            float yaw = isBlock ? turn : YawTowards(camera.Position, middle);
 
             _shader.LoadMatrix(
                 _shader.LocationTransformationMatrix,
                 Matrix4.CreateScale(Scale) *
-                Matrix4.CreateRotationY(yaw) *
+                Matrix4.CreateRotationY(turn) *
                 Matrix4.CreateTranslation(middle + new Vector3(0F, bob, 0F)));
 
             GL.DrawArrays(PrimitiveType.Triangles, 0, mesh.IndicesCount);
         }
 
         VAOModel.UnbindVAO();
-    }
-
-    private static float YawTowards(Vector3 camera, Vector3 item)
-    {
-        Vector3 toCamera = camera - item;
-        return MathF.Atan2(toCamera.X, toCamera.Z);
     }
 
     private VAOModel MeshFor(Item item)
@@ -113,7 +109,11 @@ public sealed class DroppedItemRenderer
                 _blockModelRegistry,
                 BlockRegistry.GetState(block.Block),
                 BlockIconMesh.FullDaylight),
-            SpriteItem sprite => ItemSpriteMesh.Build(_itemAtlas, sprite.IconCell),
+            SpriteItem sprite => ItemSpriteMesh.Build(
+                _itemAtlas,
+                _itemOpacity,
+                sprite.IconCell,
+                BlockIconMesh.FullDaylight),
             _ => throw new ArgumentOutOfRangeException(nameof(item)),
         };
 

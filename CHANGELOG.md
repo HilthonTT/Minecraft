@@ -31,6 +31,9 @@ workflow publishes as that release's notes, so write it for players.
 - Deleting a world puts `Keep It` first and holds `Delete Forever` back for a moment.
 - The game asks for OpenGL 4.0, which its shaders always needed.
 - The game runs on .NET 11. Players running the smaller download need the .NET 11 desktop runtime.
+- Tools, ingots, coal and diamonds are redrawn, with outlines, shading and heavier heads and blades.
+- Items have a thickness when held or lying on the ground. Tools are held pointing ahead, are lit by whatever is
+  around the player, and dropped items all turn on the spot.
 
 ### Fixed
 
