@@ -23,5 +23,5 @@ void main()
 	illumination = vertexIllumination;
 	position = vertexPosition;
 	worldPosition = worldSpacePosition.xyz;
-	normal = vertexNormal;
+	normal = mat3(transformationMatrix) * vertexNormal;
 }

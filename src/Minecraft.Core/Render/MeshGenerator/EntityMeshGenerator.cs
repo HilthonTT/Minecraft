@@ -13,9 +13,9 @@ public sealed class EntityMeshGenerator
 
     private static readonly int[] _triangleCorners = [0, 1, 2, 0, 2, 3];
 
-    public VAOModel GenerateMeshFor(EntityModel entityModel)
+    public VAOModel GenerateMeshFor(BlockFace[] faces)
     {
-        foreach (BlockFace face in entityModel.EntityFaces)
+        foreach (BlockFace face in faces)
         {
             foreach (int corner in _triangleCorners)
             {
@@ -29,9 +29,10 @@ public sealed class EntityMeshGenerator
                 _vertexPositions.Add(modelSpacePosition.Z);
 
                 _illuminations.Add(1.0F);
-                _normals.Add(face.Normal.X);
-                _normals.Add(face.Normal.Y);
-                _normals.Add(face.Normal.Z);
+                Vector3 normal = Vector3.Normalize(face.Normal);
+                _normals.Add(normal.X);
+                _normals.Add(normal.Y);
+                _normals.Add(normal.Z);
             }
 
             _indicesCount += _triangleCorners.Length;

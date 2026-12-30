@@ -4,6 +4,7 @@ using Minecraft.Core.Games;
 using Minecraft.Core.Shaders.EntityShader;
 using Minecraft.Core.Shapes;
 using Minecraft.Core.Worlds;
+using Minecraft.Core.Worlds.Lighting;
 using OpenTK.Graphics.OpenGL;
 using OpenTK.Mathematics;
 
@@ -17,10 +18,41 @@ public sealed class EntityRenderer
     private readonly EntityShader _shader = new();
     private readonly EntityMeshRegistry _meshRegistry = new();
 
+    private readonly Dictionary<int, WalkCycle> _walkCycles = [];
+
     public EntityRenderer(Game game)
     {
         _game = game;
     }
+
+    public void Update(World world, float deltaTime)
+    {
+        foreach (int id in _walkCycles.Keys)
+        {
+            if (!world.LoadedEntities.ContainsKey(id))
+            {
+                _walkCycles.Remove(id);
+            }
+        }
+
+        foreach ((int id, Entity entity) in world.LoadedEntities)
+        {
+            if (!_meshRegistry.Models.ContainsKey(entity.EntityType))
+            {
+                continue;
+            }
+
+            if (!_walkCycles.TryGetValue(id, out WalkCycle? walkCycle))
+            {
+                walkCycle = new WalkCycle(entity.Position);
+                _walkCycles.Add(id, walkCycle);
+            }
+
+            walkCycle.Update(entity.Position, deltaTime);
+        }
+    }
+
+    public void OnWorldUnloaded() => _walkCycles.Clear();
 
     public void Render(World world, Camera camera, in FogState fog)
     {
@@ -31,6 +63,8 @@ public sealed class EntityRenderer
         _shader.LoadVector(_shader.LocationFogColor, fog.Color);
         _shader.LoadFloat(_shader.LocationFogStart, fog.Start);
         _shader.LoadFloat(_shader.LocationFogEnd, fog.End);
+        _shader.LoadVector(_shader.LocationSunColor, world.Environment.GetCurrentSunColor());
+        _shader.LoadVector(_shader.LocationAmbientColor, world.Environment.AmbientColor);
 
         int boundSkinTextureId = -1;
 
@@ -61,10 +95,40 @@ public sealed class EntityRenderer
                 loadedHurtFlash = hurtFlash;
             }
 
-            entityMesh.Mesh.BindVAO();
-            _shader.LoadMatrix(_shader.LocationTransformationMatrix, GetEntityTransformation(entity));
-            GL.DrawArrays(PrimitiveType.Triangles, 0, entityMesh.Mesh.IndicesCount);
+            LoadLightOn(entity, world);
+
+            Matrix4 entityTransformation = GetEntityTransformation(entity);
+            _walkCycles.TryGetValue(entity.ID, out WalkCycle? walkCycle);
+
+            foreach (EntityMeshPart part in entityMesh.Parts)
+            {
+                float angle = walkCycle?.AngleOf(part.Joint) ?? 0F;
+
+                _shader.LoadMatrix(
+                    _shader.LocationTransformationMatrix,
+                    Matrix4.CreateTranslation(-part.Pivot) *
+                    Matrix4.CreateRotationX(angle) *
+                    Matrix4.CreateTranslation(part.Pivot) *
+                    entityTransformation);
+
+                part.Mesh.BindVAO();
+                GL.DrawArrays(PrimitiveType.Triangles, 0, part.Mesh.IndicesCount);
+            }
         }
+    }
+
+    private void LoadLightOn(Entity entity, World world)
+    {
+        Vector3 middle = entity.Position + (new Vector3(entity.Width, entity.Height, entity.Length) / 2F);
+        Light light = WorldLight.At(world, middle);
+
+        // A channel runs from 0 to 63 and the shaders read it out of 64, for blocks and for mobs alike.
+        const float Range = Light.MaxChannelValue + 1;
+
+        _shader.LoadVector(
+            _shader.LocationBlockLight,
+            new Vector3(light.GetRedChannel(), light.GetGreenChannel(), light.GetBlueChannel()) / Range);
+        _shader.LoadFloat(_shader.LocationSunlight, light.GetSunlight() / Range);
     }
 
     public void UploadProjectionMatrix(Matrix4 projectionMatrix)

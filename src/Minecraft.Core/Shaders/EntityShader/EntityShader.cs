@@ -28,6 +28,14 @@ public sealed class EntityShader : Shader
 
     public int LocationHurtFlash { get; private set; }
 
+    public int LocationSunColor { get; private set; }
+
+    public int LocationAmbientColor { get; private set; }
+
+    public int LocationBlockLight { get; private set; }
+
+    public int LocationSunlight { get; private set; }
+
     protected override void BindAttributes()
     {
         BindAttribute(0, "vertexPosition");
@@ -47,5 +55,9 @@ public sealed class EntityShader : Shader
         LocationFogStart = GetUniformLocation("fogStart");
         LocationFogEnd = GetUniformLocation("fogEnd");
         LocationHurtFlash = GetUniformLocation("hurtFlash");
+        LocationSunColor = GetUniformLocation("sunColor");
+        LocationAmbientColor = GetUniformLocation("ambientColor");
+        LocationBlockLight = GetUniformLocation("blockLight");
+        LocationSunlight = GetUniformLocation("sunlight");
     }
 }

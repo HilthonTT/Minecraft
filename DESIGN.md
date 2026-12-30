@@ -814,11 +814,19 @@ same list the lighting itself is driven from — so nothing has to be searched f
 
 ## Mobs
 
-Sheep graze by day and zombies come out after dark, both built as cuboid models wearing a Minecraft skin sheet.
+Sheep graze by day and zombies come out after dark, both built as cuboid models wearing a skin sheet laid out the
+way Minecraft lays one out. The mobs' sheets are drawn by `tools/make-mob-skins.py`, and a sheep wears two sets
+of boxes: a shorn body, and a fleece a little larger over the top of it that its face looks out of.
 Only the server runs their behaviour and physics; every client eases each mob towards the last position and
 facing it was told about, the same way it does for other players.
 
 ![A cow and a sheep grazing on a terraced meadow below a village house, with an oak log held in the corner of the view](Screenshots/sample-6.png)
+
+A limb is its own mesh and turns about its own joint. Nothing about walking is sent over the network: each client
+works a stride out from how far it has seen the mob move, so the feet keep pace with the ground and settle when
+it stops. An animal's legs move in diagonal pairs, and a zombie holds its arms out in front of it. A mob is lit by
+the block its middle is in, with each side of it shaded by which way it faces, so one standing by a torch glows
+and one in a cave does not. It is never let go completely black, or nobody would see a zombie coming at night.
 
 Passive and hostile mobs are counted against caps of their own rather than one shared total. Sharing a cap
 starves the animals out — a hostile mob follows the player and so never wanders far enough off to be despawned,

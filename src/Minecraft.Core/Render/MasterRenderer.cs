@@ -253,6 +253,7 @@ public sealed class MasterRenderer
         HotbarCanvas.OnWorldUnloaded();
         DebugHelper.OnWorldUnloaded();
         _heldItemRenderer.OnWorldUnloaded();
+        _entityRenderer.OnWorldUnloaded();
         Particles.OnWorldUnloaded();
 
         ItemIcons.Clear();
@@ -281,6 +282,7 @@ public sealed class MasterRenderer
         _cameraController.Update();
         _heldItemRenderer.Update(deltaTime);
         _droppedItemRenderer.Update(deltaTime);
+        _entityRenderer.Update(_game.World, deltaTime);
         _realisticPipeline?.Update(deltaTime);
     }
 

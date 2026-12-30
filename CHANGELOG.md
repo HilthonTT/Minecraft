@@ -34,6 +34,9 @@ workflow publishes as that release's notes, so write it for players.
 - Tools, ingots, coal and diamonds are redrawn, with outlines, shading and heavier heads and blades.
 - Items have a thickness when held or lying on the ground. Tools are held pointing ahead, are lit by whatever is
   around the player, and dropped items all turn on the spot.
+- Zombies, pigs, cows and sheep have new skins and move their legs as they walk. Zombies hold their arms out,
+  and sheep wear a fleece over their bodies.
+- Mobs are lit by the world around them, so they no longer glow in the dark.
 
 ### Fixed
 

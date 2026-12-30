@@ -6,7 +6,7 @@ public abstract class EntityModel
 {
     public Texture Texture { get; }
 
-    public BlockFace[] EntityFaces { get; protected set; } = [];
+    public EntityModelPart[] Parts { get; protected set; } = [];
 
     protected EntityModel(Texture texture)
     {

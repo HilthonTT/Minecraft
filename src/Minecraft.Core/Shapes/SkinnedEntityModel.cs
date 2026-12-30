@@ -5,31 +5,16 @@ namespace Minecraft.Core.Shapes;
 
 public sealed class SkinnedEntityModel : EntityModel
 {
-    private readonly record struct BoxNet(
-        Vector4 Bottom,
-        Vector4 Top,
-        Vector4 Right,
-        Vector4 Front,
-        Vector4 Left,
-        Vector4 Back)
-    {
-        public static BoxNet For(Vector2i offset, Vector3i size)
-        {
-            float u = offset.X;
-            float v = offset.Y;
-            float w = size.X;
-            float h = size.Y;
-            float d = size.Z;
-
-            return new BoxNet(
-                Bottom: new Vector4(u + d + w, v, w, d),
-                Top: new Vector4(u + d, v, w, d),
-                Right: new Vector4(u, v + d, d, h),
-                Front: new Vector4(u + d, v + d, w, h),
-                Left: new Vector4(u + d + w, v + d, d, h),
-                Back: new Vector4(u + d + w + d, v + d, w, h));
-        }
-    }
+    // The corners of each side of a unit cube, anticlockwise as seen from outside it.
+    private static readonly Vector3[][] _sides =
+    [
+        [new(1, 0, 0), new(0, 0, 0), new(0, 1, 0), new(1, 1, 0)],
+        [new(1, 0, 1), new(1, 0, 0), new(1, 1, 0), new(1, 1, 1)],
+        [new(0, 0, 1), new(1, 0, 1), new(1, 1, 1), new(0, 1, 1)],
+        [new(0, 0, 0), new(0, 0, 1), new(0, 1, 1), new(0, 1, 0)],
+        [new(0, 1, 1), new(1, 1, 1), new(1, 1, 0), new(0, 1, 0)],
+        [new(0, 0, 0), new(1, 0, 0), new(1, 0, 1), new(0, 0, 1)],
+    ];
 
     public SkinnedEntityModel(Texture skin, SkinBox[] boxes, float modelHeightInUnits, Vector3 entitySize)
         : base(skin)
@@ -38,76 +23,65 @@ public sealed class SkinnedEntityModel : EntityModel
 
         var modelOrigin = new Vector3(entitySize.X / 2.0F, 0, entitySize.Z / 2.0F);
 
-        var faces = new List<BlockFace>(boxes.Length * 6);
-        foreach (SkinBox box in boxes)
-        {
-            AddBoxFaces(faces, box, scale, modelOrigin);
-        }
-
-        EntityFaces = [.. faces];
+        Parts =
+        [
+            .. boxes
+                .GroupBy(box => (box.Joint, box.Pivot))
+                .Select(part => new EntityModelPart(
+                    part.Key.Joint,
+                    modelOrigin + (part.Key.Pivot * scale),
+                    [.. part.SelectMany(box => BuildFaces(box, scale, modelOrigin))])),
+        ];
     }
 
-    private void AddBoxFaces(List<BlockFace> faces, SkinBox box, float scale, Vector3 modelOrigin)
+    private IEnumerable<BlockFace> BuildFaces(SkinBox box, float scale, Vector3 modelOrigin)
     {
-        Vector3 min = modelOrigin + (box.Origin - new Vector3(box.Inflate)) * scale;
-        Vector3 max = min + box.Size * scale;
+        Vector3 min = modelOrigin + ((box.Origin - new Vector3(box.Inflate)) * scale);
+        Vector3 size = box.Size * scale;
 
-        BoxNet net = BoxNet.For(box.TexOffset, box.TexSize);
+        foreach (Vector3[] side in _sides)
+        {
+            Vector3 middle = StandUp((side[0] + side[2]) / 2F, box.Pose);
 
-        (Vector4 top, Vector4 bottom, Vector4 front, Vector4 back) = box.Pose == SkinBoxPose.Upright
-            ? (net.Top, net.Bottom, net.Front, net.Back)
-            : (net.Back, net.Front, net.Top, net.Bottom);
-
-        bool turnSides = box.Pose == SkinBoxPose.Lying;
-
-        faces.Add(new BlockFace(
-            [new(max.X, min.Y, min.Z), new(min.X, min.Y, min.Z), new(min.X, max.Y, min.Z), new(max.X, max.Y, min.Z)],
-            ToUVs(back)));
-
-        faces.Add(new BlockFace(
-            [new(max.X, min.Y, max.Z), new(max.X, min.Y, min.Z), new(max.X, max.Y, min.Z), new(max.X, max.Y, max.Z)],
-            ToUVs(net.Right, turnSides)));
-
-        faces.Add(new BlockFace(
-            [new(min.X, min.Y, max.Z), new(max.X, min.Y, max.Z), new(max.X, max.Y, max.Z), new(min.X, max.Y, max.Z)],
-            ToUVs(front)));
-
-        faces.Add(new BlockFace(
-            [new(min.X, min.Y, min.Z), new(min.X, min.Y, max.Z), new(min.X, max.Y, max.Z), new(min.X, max.Y, min.Z)],
-            ToUVs(net.Left, turnSides)));
-
-        faces.Add(new BlockFace(
-            [new(min.X, max.Y, max.Z), new(max.X, max.Y, max.Z), new(max.X, max.Y, min.Z), new(min.X, max.Y, min.Z)],
-            ToUVs(top)));
-
-        faces.Add(new BlockFace(
-            [new(min.X, min.Y, min.Z), new(max.X, min.Y, min.Z), new(max.X, min.Y, max.Z), new(min.X, min.Y, max.Z)],
-            ToUVs(bottom)));
+            yield return new BlockFace(
+                [.. side.Select(corner => min + (corner * size))],
+                [.. side.Select(corner => ToUV(box, middle, StandUp(corner, box.Pose)))]);
+        }
     }
 
-    private Vector2[] ToUVs(Vector4 rectangle, bool quarterTurn = false)
+    // A body lying along the ground wears its skin as though it had been tipped onto its front, so its corners are
+    // looked up where they were before it was tipped.
+    private static Vector3 StandUp(Vector3 corner, SkinBoxPose pose) =>
+        pose == SkinBoxPose.Upright ? corner : new Vector3(corner.X, corner.Z, 1F - corner.Y);
+
+    /// <summary>
+    /// Finds a corner on the sheet. A box is unfolded into a strip of its right side, front, left side and back,
+    /// with the top and the bottom above the middle of it.
+    /// </summary>
+    private Vector2 ToUV(SkinBox box, Vector3 sideMiddle, Vector3 corner)
     {
         const float Inset = 0.01F;
 
-        float uMin = (rectangle.X + Inset) / Texture.PixelWidth;
-        float vMin = (rectangle.Y + Inset) / Texture.PixelHeight;
-        float uMax = (rectangle.X + rectangle.Z - Inset) / Texture.PixelWidth;
-        float vMax = (rectangle.Y + rectangle.W - Inset) / Texture.PixelHeight;
+        if (box.Mirrored)
+        {
+            sideMiddle.X = 1F - sideMiddle.X;
+            corner.X = 1F - corner.X;
+        }
 
-        return quarterTurn
-            ?
-            [
-                new Vector2(uMax, vMin),
-                new Vector2(uMax, vMax),
-                new Vector2(uMin, vMax),
-                new Vector2(uMin, vMin),
-            ]
-            :
-            [
-                new Vector2(uMax, vMax),
-                new Vector2(uMin, vMax),
-                new Vector2(uMin, vMin),
-                new Vector2(uMax, vMin),
-            ];
+        (int width, int height, int depth) = (box.TexSize.X, box.TexSize.Y, box.TexSize.Z);
+
+        (int left, int top, int across, int down, float u, float v) = sideMiddle switch
+        {
+            { Y: 1F } => (depth, 0, width, depth, corner.X, corner.Z),
+            { Y: 0F } => (depth + width, 0, width, depth, corner.X, corner.Z),
+            { X: 0F } => (0, depth, depth, height, corner.Z, 1F - corner.Y),
+            { X: 1F } => (depth + width, depth, depth, height, 1F - corner.Z, 1F - corner.Y),
+            { Z: 1F } => (depth, depth, width, height, corner.X, 1F - corner.Y),
+            _ => (depth + width + depth, depth, width, height, 1F - corner.X, 1F - corner.Y),
+        };
+
+        return new Vector2(
+            (box.TexOffset.X + left + MathHelper.Lerp(Inset, across - Inset, u)) / Texture.PixelWidth,
+            (box.TexOffset.Y + top + MathHelper.Lerp(Inset, down - Inset, v)) / Texture.PixelHeight);
     }
 }
