@@ -69,3 +69,6 @@ workflow publishes as that release's notes, so write it for players.
 - Players, mobs and dropped items wait for the ground to load instead of falling through it.
 - Breaking a light no longer leaves glowstone just across a chunk border without its glow.
 - Respawning no longer puts a player back where they died for a moment, such as in lava.
+- A failed connection no longer stops a server from accepting anybody else, and closing a server at the wrong
+  moment no longer crashes it.
+- A chunk that was reused while a player was waiting for it can no longer leave a hole in the world.

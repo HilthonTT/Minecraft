@@ -19,6 +19,8 @@ public sealed class Server
 
     public static string SavesDirectory => UserData.Path(SavesDirectoryName);
 
+    private const int AcceptRetryDelayMilliseconds = 100;
+
     private readonly Game _game;
 
     private readonly Lock _newJoinsLock = new();
@@ -101,6 +103,14 @@ public sealed class Server
             }
         }
 
+        lock (_newJoinsLock)
+        {
+            while (_joinQueue.Count > 0)
+            {
+                _joinQueue.Dequeue().Dispose();
+            }
+        }
+
         World?.Shutdown();
         _storage?.Dispose();
         _storage = null;
@@ -119,8 +129,16 @@ public sealed class Server
             {
                 client = tcpServer.AcceptTcpClient();
             }
-            catch (SocketException)
+            catch (SocketException e) when (_isRunning)
             {
+                // One caller hanging up half way in is no reason to stop answering everybody after it.
+                Logger.Warn("Failed to accept a client: " + e.Message);
+                Thread.Sleep(AcceptRetryDelayMilliseconds);
+                continue;
+            }
+            catch (Exception e) when (e is SocketException or InvalidOperationException)
+            {
+                // The listener was stopped, either while waiting on it or just before.
                 break;
             }
 
@@ -196,7 +214,18 @@ public sealed class Server
             newClient = _joinQueue.Dequeue();
         }
 
-        NetworkStream stream = newClient.GetStream();
+        NetworkStream stream;
+        try
+        {
+            stream = newClient.GetStream();
+        }
+        catch (InvalidOperationException e)
+        {
+            Logger.Warn("A client left before it could join: " + e.Message);
+            newClient.Dispose();
+            return;
+        }
+
         var clientConnection = new Connection
         {
             Client = newClient,

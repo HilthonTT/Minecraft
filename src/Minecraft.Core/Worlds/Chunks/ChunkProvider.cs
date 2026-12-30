@@ -187,8 +187,7 @@ public sealed class ChunkProvider
                     lock (_chunkRetrievalLock)
                     {
                         shouldEnqueue = !_outgoingChunkRequests.Contains(request) &&
-                                        !_receivedChunkData.Any(data =>
-                                            new Vector2(data.Chunk.GridX, data.Chunk.GridZ) == chunkPos);
+                                        !_receivedChunkData.Any(data => data.GridPosition == chunkPos);
                     }
 
                     if (shouldEnqueue)
@@ -224,9 +223,9 @@ public sealed class ChunkProvider
                 _receivedChunkData.Enqueue(output);
             }
 
-            var request = new GenerateChunkRequestOutgoing(
-                new Vector2(output.Chunk.GridX, output.Chunk.GridZ),
-                output.World);
+            // Not read off the chunk: another session may already have let go of it, and a chunk back in the pool
+            // can be standing for somewhere else by now.
+            var request = new GenerateChunkRequestOutgoing(output.GridPosition, output.World);
 
             if (!_outgoingChunkRequests.Remove(request))
             {
