@@ -49,4 +49,18 @@ public sealed class PlayerDamageTests
 
         Assert.False(player.TryStarve(Constants.PLAYER_STARVE_SECONDS_PER_HEALTH));
     }
+
+    [Fact]
+    public void PositionsSentBeforeARespawnWasHeardOfAreIgnored()
+    {
+        ServerPlayer player = Survivor();
+        var spawn = new Vector3(40, 70, 0);
+
+        Assert.True(player.AcceptsReportedPosition(Vector3.Zero));
+        player.Respawn(spawn);
+
+        Assert.False(player.AcceptsReportedPosition(Vector3.Zero));
+        Assert.True(player.AcceptsReportedPosition(spawn));
+        Assert.True(player.AcceptsReportedPosition(Vector3.Zero));
+    }
 }

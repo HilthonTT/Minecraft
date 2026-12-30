@@ -182,8 +182,17 @@ public static class BlockLightPropagation
                 (Vector3i position, Chunk currentChunk) = BlockPropagation.FixReference(world, neighbourPositions[i],
                     lightRemoveNode.Chunk, out bool referenceFixable);
 
-                if (!referenceFixable || currentChunk.GetBlockAt(position).GetBlock().IsOpaque)
+                if (!referenceFixable)
                 {
+                    continue;
+                }
+
+                BlockState neighbourState = currentChunk.GetBlockAt(position);
+                if (neighbourState.GetBlock().IsOpaque)
+                {
+                    // Darkness does not enter a solid block, but one that glows has to light its surroundings
+                    // again, since what it had lit may just have been cleared along with everything else.
+                    TryRelightSource(currentChunk, position, neighbourState, channel, lightQueue);
                     continue;
                 }
 
@@ -194,15 +203,7 @@ public static class BlockLightPropagation
                     LightUtils.SetLightOfChannel(currentChunk, position, channel, 0);
                     darkQueue.Enqueue(new LightRemoveNode(currentChunk, position, neighbourLight));
 
-                    if (currentChunk.GetBlockAt(position) is ILightSource lightSource)
-                    {
-                        uint emitted = LightUtils.GetChannelColor(lightSource, channel);
-                        if (emitted > 0)
-                        {
-                            LightUtils.SetLightOfChannel(currentChunk, position, channel, emitted);
-                            lightQueue.Enqueue(new LightAddNode(currentChunk, position));
-                        }
-                    }
+                    TryRelightSource(currentChunk, position, neighbourState, channel, lightQueue);
 
                     MarkProcessed(processedChunks, chunk, currentChunk);
                 }
@@ -216,6 +217,26 @@ public static class BlockLightPropagation
         }
 
         return processedChunks;
+    }
+
+    private static void TryRelightSource(
+        Chunk chunk,
+        Vector3i chunkLocalPos,
+        BlockState state,
+        LightChannel channel,
+        Queue<LightAddNode> lightQueue)
+    {
+        if (state is not ILightSource lightSource)
+        {
+            return;
+        }
+
+        uint emitted = LightUtils.GetChannelColor(lightSource, channel);
+        if (emitted > 0)
+        {
+            LightUtils.SetLightOfChannel(chunk, chunkLocalPos, channel, emitted);
+            lightQueue.Enqueue(new LightAddNode(chunk, chunkLocalPos));
+        }
     }
 
     private static HashSet<Chunk> PropagateLight(

@@ -402,21 +402,13 @@ public sealed class WorldServer : World
         DespawnEntity(mob.ID);
     }
 
-    public void DropWhenRemoved(Vector3i blockPos, ItemStack stack)
-    {
-        if (stack.IsEmpty)
-        {
-            return;
-        }
-
-        if (!_dropsAwaitingRemoval.TryGetValue(blockPos, out List<ItemStack>? stacks))
-        {
-            stacks = [];
-            _dropsAwaitingRemoval[blockPos] = stacks;
-        }
-
-        stacks.Add(stack);
-    }
+    /// <summary>
+    /// Leaves <paramref name="stacks"/> behind once the block at <paramref name="blockPos"/> is gone. A block only
+    /// comes away once, so a second break of it before the first has been carried out adds nothing.
+    /// </summary>
+    /// <returns>Whether this was the break that counted.</returns>
+    public bool DropWhenRemoved(Vector3i blockPos, IEnumerable<ItemStack> stacks) =>
+        _dropsAwaitingRemoval.TryAdd(blockPos, [.. stacks.Where(stack => !stack.IsEmpty)]);
 
     public void ThrowDroppedItem(ServerPlayer thrower, ItemStack stack)
     {

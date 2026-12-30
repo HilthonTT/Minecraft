@@ -197,6 +197,13 @@ public abstract class BlockFluid : Block
             return;
         }
 
+        // Running fluid with more of itself underneath is still on its way down. Only a fall that has reached a
+        // floor spreads; without this every cell of a drop would, and the column would widen into a spray.
+        if (!IsSource && IsSameFluidAs(world.GetBlockAt(belowPos).GetBlock()))
+        {
+            return;
+        }
+
         if (GetForLevel(FeedLevel + 1) is not BlockFluid thinner)
         {
             return;

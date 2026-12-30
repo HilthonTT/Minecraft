@@ -37,6 +37,10 @@ public sealed class ServerPlayer : Player
     private float _secondsSinceLastRegen;
     private float _secondsSinceLastStarve;
 
+    private const float RespawnArrivalDistance = 4F;
+
+    private Vector3? _respawningAt;
+
     public ServerPlayer(int id, string playerName, World? world, Vector3 position)
         : base(id, playerName, world, position)
     {
@@ -158,6 +162,26 @@ public sealed class ServerPlayer : Player
         return true;
     }
 
+    /// <summary>
+    /// Whether to believe where the client says it is. Positions sent before it heard about its own respawn are
+    /// still on their way when the server moves it, and taking one would put it back in the lava it died in.
+    /// </summary>
+    public bool AcceptsReportedPosition(Vector3 position)
+    {
+        if (_respawningAt is not Vector3 spawn)
+        {
+            return true;
+        }
+
+        if ((position - spawn).LengthSquared > RespawnArrivalDistance * RespawnArrivalDistance)
+        {
+            return false;
+        }
+
+        _respawningAt = null;
+        return true;
+    }
+
     public void Respawn(Vector3 spawnPosition)
     {
         Health = Constants.PLAYER_MAX_HEALTH;
@@ -168,6 +192,7 @@ public sealed class ServerPlayer : Player
         _secondsSinceLastHurt = Constants.PLAYER_REGEN_DELAY_SECONDS;
         _secondsSinceLastRegen = 0F;
 
+        _respawningAt = spawnPosition;
         Position = spawnPosition;
         Velocity = Vector3.Zero;
         UpdateAxisAlignedBox();

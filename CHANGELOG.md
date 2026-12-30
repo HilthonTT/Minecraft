@@ -64,3 +64,8 @@ workflow publishes as that release's notes, so write it for players.
 - Worlds named after Windows device names such as `con` or `nul` can be saved.
 - Oak trees near the top of the world no longer crash the generator.
 - A missing or broken audio device no longer leaks the half-opened output.
+- Breaking one block can no longer drop its items twice when the break is sent twice in quick succession.
+- Falling water and lava stay a column until they land, instead of spreading sideways all the way down.
+- Players, mobs and dropped items wait for the ground to load instead of falling through it.
+- Breaking a light no longer leaves glowstone just across a chunk border without its glow.
+- Respawning no longer puts a player back where they died for a moment, such as in lava.

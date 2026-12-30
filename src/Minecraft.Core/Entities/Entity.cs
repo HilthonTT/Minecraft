@@ -203,6 +203,14 @@ public abstract class Entity
 
     protected void ApplyVelocityAndCheckCollision(float deltaTime, World world)
     {
+        if (IsAffectedByGravity && _doCollisionDetection && !IsOverLoadedGround(world))
+        {
+            // A chunk that is not loaded reads as air. Wait for the ground rather than falling through it.
+            Velocity = Vector3.Zero;
+            _verticalSpeed = 0F;
+            return;
+        }
+
         UpdateLiquidState(world);
 
         _isClimbing = IsAffectedByGravity && IsTouchingClimbable(world);
@@ -234,6 +242,10 @@ public abstract class Entity
 
         Velocity += MovementFriction * Velocity * deltaTime;
     }
+
+    private bool IsOverLoadedGround(World world) =>
+        world.LoadedChunks.ContainsKey(
+            Worlds.World.GetChunkPosition(Position.X + (_width / 2F), Position.Z + (_length / 2F)));
 
     private void UpdateLiquidState(World world)
     {

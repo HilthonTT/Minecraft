@@ -57,6 +57,29 @@ public sealed class ChunkLightingTests
         Assert.Equal(atSource - 1, acrossTheBorder);
     }
 
+    [Fact]
+    public void BreakingALightLeavesASolidLightAcrossTheBorderShining()
+    {
+        var world = new LightingWorld();
+        var near = new Chunk(0, 0);
+        var far = new Chunk(1, 0);
+
+        near.AddBlockAt(14, FloorY, 8, BlockRegistry.GetState(BlockRegistry.Glowstone));
+        far.AddBlockAt(0, FloorY, 8, BlockRegistry.GetState(BlockRegistry.Glowstone));
+        LoadInOnePass(world, near);
+        LoadInOnePass(world, far);
+
+        LightChannel channel = LightUtils.BlockVisibileColorChannels.First();
+        var between = new Vector3i(15, FloorY, 8);
+        uint before = LightUtils.GetLightOfChannel(near, between, channel);
+        Assert.True(before > 1);
+
+        near.RemoveBlockAt(14, FloorY, 8);
+        BlockLightPropagation.RepairOnBlockRemoved(world, near, new Vector3i(14, FloorY, 8));
+
+        Assert.Equal(before, LightUtils.GetLightOfChannel(near, between, channel));
+    }
+
     private static void LightAllAtOnce(World world, Chunk[] chunks)
     {
         foreach (Chunk chunk in chunks)

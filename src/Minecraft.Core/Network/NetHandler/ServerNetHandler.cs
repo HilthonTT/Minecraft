@@ -242,10 +242,7 @@ public sealed class ServerNetHandler : INetHandler
         _drops.Clear();
         block.AddDrops(state, world, blockPos, Random.Shared, _drops);
 
-        foreach (ItemStack dropped in _drops)
-        {
-            world.DropWhenRemoved(blockPos, dropped);
-        }
+        world.DropWhenRemoved(blockPos, _drops);
     }
 
     private readonly List<ItemStack> _drops = [];
@@ -315,6 +312,11 @@ public sealed class ServerNetHandler : INetHandler
             !float.IsFinite(entityDataPacket.Yaw))
         {
             Logger.Warn("Player " + _session.Player.ID + " reported a position that is not a number.");
+            return;
+        }
+
+        if (_session.Player is ServerPlayer respawning && !respawning.AcceptsReportedPosition(entityDataPacket.Position))
+        {
             return;
         }
 
